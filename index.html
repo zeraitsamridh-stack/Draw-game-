@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Scribble Squad</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--desk:#2b46b0;--deep:#1d3184;--ink:#14193a;--sun:#ffd23f;--coral:#ff5d73;--mint:#3ddc97;--soft:#e8ecfb}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;overscroll-behavior:none}
+body{background:var(--desk) radial-gradient(#ffffff22 1.5px,transparent 1.5px) 0 0/22px 22px;color:#fff;font:600 16px/1.4 Nunito,system-ui,sans-serif;min-height:100vh}
+h1,h2,.display{font-family:"Baloo 2",Nunito,system-ui,sans-serif;font-weight:800;line-height:1.1;margin:0}
+h1{font-size:clamp(2.4rem,12vw,3.4rem);text-align:center;text-shadow:0 4px 0 var(--ink)}
+h2{font-size:1.5rem}
+p{margin:0}
+.screen{display:none;max-width:520px;margin:0 auto;padding:16px;min-height:100dvh}
+.screen.on{display:flex;flex-direction:column;gap:12px}
+.sheet{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+button{font:800 1rem Nunito,system-ui,sans-serif;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:11px 14px;box-shadow:0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--sun)}
+button.go{background:var(--mint)}
+button.small{padding:5px 10px;font-size:.85rem;border-radius:10px}
+input,select{font:800 1rem Nunito,system-ui,sans-serif;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 12px;min-width:0}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}
+.row>.grow{flex:1}
+.avatar{display:block;width:100%;height:auto}
+#homeAvatar{width:150px;margin:0 auto;padding:0;border-radius:50%;background:var(--soft);overflow:hidden}
+#code{font-size:3rem;letter-spacing:.18em;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:.8rem;overflow-wrap:anywhere}
+.setting{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.setting select{width:46%;padding:6px 8px}
+.part{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper span{width:92px;text-align:center}
+.swatches{display:flex;flex-wrap:wrap;gap:6px}
+.swatch{width:30px;height:30px;padding:0;border-radius:50%;box-shadow:none}
+.swatch.sel{outline:3px solid var(--coral);outline-offset:2px}
+#preview{width:170px;margin:0 auto;position:sticky;top:8px;background:var(--soft);border:3px solid var(--ink);border-radius:24px;z-index:2}
+
+#game{height:100dvh;min-height:0;padding:8px;gap:6px}
+#top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#timer{font-size:1.5rem;min-width:62px;text-align:center;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:12px}
+#bar{height:6px;background:var(--deep);border-radius:3px;overflow:hidden;flex:none}
+#bar i{display:block;height:100%;background:var(--sun)}
+#wordbox{text-align:center;min-height:58px;flex:none}
+#blanks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+.slot{width:20px;height:30px;border-bottom:4px solid #fff;font:800 1.35rem/28px "Baloo 2",system-ui,sans-serif;text-transform:uppercase}
+.gap{width:16px}
+#hint{font-size:.85rem}
+#boardwrap{width:min(100%,50dvh);aspect-ratio:1;align-self:center;flex:none}
+#board{width:100%;height:100%;display:block;background:#fff;border:3px solid var(--ink);border-radius:14px;touch-action:none}
+#tools{display:flex;flex-direction:column;gap:8px;flex:none}
+#colours{display:flex;justify-content:space-between;gap:3px}
+#colours .swatch{width:28px;height:28px;border-color:#fff;flex:0 1 28px}
+#tools .row{justify-content:center}
+#tools .sel{background:var(--sun)}
+#guessForm{display:flex;gap:8px;flex:none}
+#guessForm input{flex:1}
+#strip{display:flex;gap:6px;overflow-x:auto;flex:none;padding-bottom:2px}
+.chip{flex:0 0 74px;text-align:center;font-size:.72rem;line-height:1.2;background:var(--deep);border-radius:10px;padding:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .avatar{width:38px;margin:0 auto}
+.chip.done{background:var(--mint);color:var(--ink)}
+.chip.drawer{background:var(--sun);color:var(--ink)}
+.chip.off{opacity:.4}
+#chat{flex:1;min-height:54px;overflow-y:auto;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:4px 10px;font-size:.9rem;overflow-wrap:anywhere}
+.msg.sys{color:#5a628f}
+.msg.good{color:#087f4f;font-weight:800}
+.msg.private{color:#c2255c;font-weight:800}
+.msg.insider{color:#087f4f}
+
+#overlay{position:fixed;inset:0;background:#0d1240cc;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+#overlay .sheet{width:min(100%,380px);max-height:100%;overflow:auto;text-align:center}
+.line{display:flex;align-items:center;gap:10px;text-align:left}
+.line .avatar{width:44px;flex:none}
+.line b{margin-left:auto;white-space:nowrap}
+.line span{overflow-wrap:anywhere;min-width:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--ink);color:#fff;border:2px solid #fff;border-radius:12px;padding:10px 14px;text-align:center;z-index:9}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen on">
+  <h1>Scribble Squad</h1>
+  <p style="text-align:center">One draws. Everyone races to guess.</p>
+  <button id="homeAvatar" aria-label="Customise your avatar"></button>
+  <button id="editBtn">Customise avatar</button>
+  <div class="sheet">
+    <input id="name" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off">
+    <button id="createBtn" class="primary">Create a room</button>
+    <div class="row">
+      <input id="joinCode" class="grow" maxlength="5" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters">
+      <button id="joinBtn" class="go">Join room</button>
+    </div>
+    <button id="practiceBtn">Practise with bots</button>
+  </div>
+  <p id="fileNote" hidden>To play with friends on other phones, put this file online first and share that link.</p>
+</section>
+
+<section id="editor" class="screen">
+  <h2>Your avatar</h2>
+  <div id="preview"></div>
+  <div id="parts" class="sheet"></div>
+  <div class="row">
+    <button id="randomBtn" class="grow">Surprise me</button>
+    <button id="doneBtn" class="grow primary">Save avatar</button>
+  </div>
+</section>
+
+<section id="lobby" class="screen">
+  <div class="row"><h2 class="grow">Waiting room</h2><button class="small leaveBtn">Leave</button></div>
+  <div class="sheet" id="invite">
+    <p>Room code</p>
+    <div id="code" class="display"></div>
+    <button id="shareBtn" class="go">Invite friends</button>
+  </div>
+  <p id="practiceNote" hidden>Practice bots are pretend players. They don't really look at your drawing, and they can only doodle simple words.</p>
+  <div class="sheet"><div id="lobbyPlayers" class="grid"></div></div>
+  <div class="sheet" id="settings"></div>
+  <button id="startBtn" class="primary">Start game</button>
+  <p id="waitNote" style="text-align:center">Waiting for the host to start the game.</p>
+</section>
+
+<section id="game" class="screen">
+  <div id="top">
+    <button class="small leaveBtn">Leave</button>
+    <span id="round"></span>
+    <div id="timer" class="display"></div>
+  </div>
+  <div id="bar"><i></i></div>
+  <div id="wordbox"><div id="blanks"></div><div id="hint"></div></div>
+  <div id="boardwrap"><canvas id="board" width="600" height="600" aria-label="Drawing board"></canvas></div>
+  <div id="tools">
+    <div id="colours"></div>
+    <div class="row">
+      <span id="sizes" class="row"></span>
+      <button class="small" id="eraser">Eraser</button>
+      <button class="small" id="undo">Undo</button>
+      <button class="small" id="clear">Clear</button>
+    </div>
+  </div>
+  <form id="guessForm" autocomplete="off">
+    <input id="guess" maxlength="40" aria-label="Your guess" enterkeyhint="send">
+    <button class="primary">Send</button>
+  </form>
+  <div id="strip"></div>
+  <div id="chat" aria-live="polite"></div>
+</section>
+
+<section id="over" class="screen">
+  <h1 id="winner"></h1>
+  <div class="sheet" id="ranking"></div>
+  <button id="againBtn" class="primary">Play again</button>
+  <button class="leaveBtn">Leave</button>
+</section>
+
+<div id="overlay" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+/* ========== settings you can change ========== */
+const WORDS = {
+  easy: {
+    Animal: 'cat,dog,fish,duck,frog,snake,snail,cow,crab,ant,bee,owl',
+    Food: 'apple,banana,cake,egg,pizza,carrot,mango,bread,ice cream,grapes',
+    Object: 'ball,kite,key,chair,book,cup,umbrella,clock,balloon,glasses,ladder,bed,door,pencil,hat,shoe,boat,car',
+    Nature: 'sun,moon,star,tree,flower,cloud,rain,leaf,mountain',
+    Thing: 'house,snowman'
+  },
+  medium: {
+    Animal: 'elephant,giraffe,peacock,penguin,octopus,kangaroo,butterfly,camel,tortoise,dolphin,squirrel',
+    Food: 'samosa,sandwich,pineapple,popcorn,noodles,watermelon,donut,burger',
+    Object: 'bicycle,scissors,guitar,telephone,backpack,rocket,camera,helmet,toothbrush,rickshaw,candle,anchor',
+    Nature: 'rainbow,volcano,waterfall,cactus,island,lotus',
+    Place: 'castle,hospital,lighthouse,bridge,library',
+    Action: 'swimming,dancing,sleeping,fishing,cooking,singing'
+  },
+  hard: {
+    Animal: 'chameleon,flamingo,porcupine,jellyfish,woodpecker,rhinoceros',
+    Object: 'microscope,telescope,parachute,stethoscope,typewriter,compass,hourglass,wheelchair,escalator',
+    Nature: 'earthquake,avalanche,eclipse,tornado',
+    Place: 'airport,aquarium,museum,playground,railway station',
+    Action: 'juggling,whispering,sneezing,gardening,surfing,yawning',
+    Idea: 'birthday,nightmare,shadow,gravity,friendship,traffic jam'
+  }
+};
+const OPTIONS = {
+  difficulty: {label: 'Difficulty', values: ['easy','medium','hard'], show: v => v[0].toUpperCase() + v.slice(1)},
+  time:       {label: 'Drawing time', values: [40,60,80,100,120], show: v => v + ' seconds'},
+  rounds:     {label: 'Rounds', values: [1,2,3,4,5], show: String},
+  choices:    {label: 'Word options', values: [4,5], show: String},
+  hints:      {label: 'Letters revealed', values: ['auto',0,1,2,3], show: v => v === 'auto' ? 'By difficulty' : v === 0 ? 'None' : 'Up to ' + v},
+  category:   {label: 'Category hint', values: [true,false], show: v => v ? 'On' : 'Off'}
+};
+const AUTO_LETTERS = {easy: 3, medium: 2, hard: 1};
+const PICK_SECONDS = 15, REVEAL_SECONDS = 6, MAX_PLAYERS = 8;
+const ROOM_PREFIX = 'scribblesquad-v1-';
+
+/* ========== helpers ========== */
+const $ = id => document.getElementById(id);
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...kids.filter(x => x != null));
+  return e;
+}
+const rand = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clone = o => JSON.parse(JSON.stringify(o));
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+function oneLetterOff(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const x = a.length >= b.length ? 1 : 0, y = b.length >= a.length ? 1 : 0;
+  return a.slice(i + x) === b.slice(i + y);
+}
+const wordList = level => Object.entries(WORDS[level]).flatMap(([category, s]) => s.split(',').map(word => ({word, category})));
+
+/* ========== avatars ========== */
+const BODY = ['#ff8a8a','#ffb257','#ffe066','#8ce99a','#63e6be','#74c0fc','#91a7ff','#e599f7','#faa2c1','#e0ac84','#b07a55','#f1f3f5'];
+const HAIR = ['#222222','#6b3e26','#e0a82e','#c0392b','#9a9aa5','#6741d9'];
+const PARTS = [
+  {key: 'body', label: 'Body colour', colours: BODY},
+  {key: 'hair', label: 'Hair', names: ['None','Short','Spiky','Curly','Long','Mohawk','Bun']},
+  {key: 'hairColour', label: 'Hair colour', colours: HAIR},
+  {key: 'cap', label: 'Cap', names: ['None','Baseball','Beanie','Party','Crown','Top hat']},
+  {key: 'capColour', label: 'Cap colour', colours: BODY},
+  {key: 'eyes', label: 'Eyes', names: ['Dots','Big','Happy','Sleepy','Wink','Lashes']},
+  {key: 'moustache', label: 'Moustache', names: ['None','Handlebar','Bushy','Thin','Droopy']},
+  {key: 'mouth', label: 'Mouth', names: ['Smile','Grin','Surprised','Straight','Tongue']},
+  {key: 'glasses', label: 'Glasses', names: ['None','Round','Square','Shades']}
+];
+const optionCount = p => (p.colours || p.names).length;
+// Avatars are only numbers, so data from other players can never inject code.
+function cleanAvatar(a) {
+  const out = {};
+  for (const p of PARTS) {
+    const v = a && Number.isInteger(a[p.key]) ? a[p.key] : 0;
+    out[p.key] = v >= 0 && v < optionCount(p) ? v : 0;
+  }
+  return out;
+}
+const randomAvatar = () => Object.fromEntries(PARTS.map(p => [p.key, rand(optionCount(p))]));
+function avatarEl(raw) {
+  const a = cleanAvatar(raw), body = BODY[a.body], hc = HAIR[a.hairColour], cc = BODY[a.capColour], ink = '#14193a';
+  const st = `stroke="${ink}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
+  const path = (d, fill = 'none') => `<path d="${d}" fill="${fill}" ${st}/>`;
+  const circ = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${st}/>`;
+  const dot = (x, y, r = 3.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}"/>`;
+  const short = path('M19 44C18 24 33 17 50 17S82 24 81 44C72 34 62 31 50 32S28 34 19 44Z', hc);
+  let hairType = a.hair;
+  if (a.cap && [2,5,6].includes(hairType)) hairType = 1;
+  const hair = ['', short,
+    path('M19 42L17 23L29 27L31 10L43 21L51 5L59 21L72 11L72 27L84 24L81 42C70 31 30 31 19 42Z', hc),
+    [[23,38],[28,27],[39,20],[51,18],[63,20],[73,28],[78,39]].map(([x,y]) => circ(x, y, 9, hc)).join(''),
+    path('M19 46C18 22 36 17 50 17S82 22 81 46C70 42 62 34 56 27C48 38 32 40 19 46Z', hc),
+    path('M43 30C39 16 42 6 50 2C58 6 61 16 57 30Z', hc),
+    circ(50, 13, 10, hc) + short
+  ][hairType];
+  const behind = a.hair === 4 ? path('M20 46C14 11 86 11 80 46L85 80Q73 90 66 76L34 76Q27 90 15 80Z', hc) : '';
+  const eye = (x, type) => [
+    dot(x, 47),
+    circ(x, 47, 7, '#fff') + dot(x, 48, 3),
+    path(`M${x-5} 49Q${x} 41 ${x+5} 49`),
+    path(`M${x-6} 46H${x+6}`) + path(`M${x-4} 47Q${x} 53 ${x+4} 47`, ink),
+    x < 50 ? dot(x, 47) : path(`M${x-5} 48Q${x} 43 ${x+5} 48`),
+    dot(x, 48) + path(`M${x-5} 43L${x-7} 39M${x} 42V38M${x+5} 43L${x+7} 39`)
+  ][type];
+  const glasses = ['',
+    circ(38, 47, 9.5, 'none') + circ(62, 47, 9.5, 'none') + path('M47.5 47H52.5'),
+    path('M28 40H47V55H28ZM53 40H72V55H53ZM47 46H53'),
+    path('M27 41H47Q47 56 37 56T27 41ZM53 41H73Q73 56 63 56T53 41ZM47 43H53', ink)
+  ][a.glasses];
+  const mouth = [
+    path('M40 67Q50 76 60 67'),
+    path('M39 66Q50 82 61 66Z', '#fff'),
+    circ(50, 71, 4.5, ink),
+    path('M41 70H59'),
+    path('M46 70Q45 80 51 79Q57 78 55 70', '#ff5d73') + path('M40 67Q50 74 60 67')
+  ][a.mouth];
+  const tash = ['',
+    path('M50 60C44 55 39 66 30 58C31 70 46 69 50 63C54 69 69 70 70 58C61 66 56 55 50 60Z', hc),
+    path('M33 67C32 56 45 55 50 60C55 55 68 56 67 67C60 63 55 68 50 64C45 68 40 63 33 67Z', hc),
+    `<path d="M37 64Q43 58 50 62Q57 58 63 64" fill="none" stroke="${hc}" stroke-width="3" stroke-linecap="round"/>`,
+    path('M33 76C32 54 68 54 67 76L60 74C61 61 39 61 40 74Z', hc)
+  ][a.moustache];
+  const cap = ['',
+    path('M62 33Q93 28 96 39Q80 42 62 37Z', cc) + path('M21 35C21 7 79 7 79 35Z', cc) + circ(50, 14, 3, cc),
+    path('M21 34C19 6 81 6 79 34Z', cc) + circ(50, 11, 6, '#fff') + `<rect x="18" y="29" width="64" height="9" rx="4" fill="${cc}" ${st}/>`,
+    path('M32 25L50 -2L68 25Q50 20 32 25Z', cc) + circ(50, -1, 4, '#fff') + dot(46, 14, 2) + dot(55, 19, 2),
+    path('M27 29L24 5L38 17L50 1L62 17L76 5L73 29Q50 22 27 29Z', cc),
+    path('M33 -3H67V24H33Z', cc) + path('M33 15H67V22H33Z', ink) + `<rect x="22" y="22" width="56" height="7" rx="3" fill="${cc}" ${st}/>`
+  ][a.cap];
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<svg class="avatar" viewBox="0 -8 100 118" aria-hidden="true">${behind}` +
+    path('M13 110C13 85 30 76 50 76S87 85 87 110Z', body) + circ(50, 50, 32, body) +
+    eye(38, a.eyes) + eye(62, a.eyes) + glasses + mouth + tash + hair + cap + '</svg>';
+  return wrap.firstChild;
+}
+
+/* ========== simple doodles for the practice bots ========== */
+function arc(cx, cy, rx, ry = rx, a0 = 0, a1 = 360) {
+  const out = [], steps = Math.max(8, Math.ceil(Math.abs(a1 - a0) / 12));
+  for (let i = 0; i <= steps; i++) {
+    const a = (a0 + (a1 - a0) * i / steps) * Math.PI / 180;
+    out.push(Math.round(cx + rx * Math.cos(a)), Math.round(cy + ry * Math.sin(a)));
+  }
+  return out;
+}
+const spokes = (cx, cy, r0, r1, n, c) => Array.from({length: n}, (_, i) => {
+  const a = i * 2 * Math.PI / n;
+  return [c, [cx + r0 * Math.cos(a), cy + r0 * Math.sin(a), cx + r1 * Math.cos(a), cy + r1 * Math.sin(a)]];
+});
+// each stroke is [colour number, [x1,y1,x2,y2,...]]
+const DOODLES = {
+  sun: [[3, arc(300,300,90)], ...spokes(300,300,120,200,8,3)],
+  house: [[0,[150,300,150,500,450,500,450,300,150,300]], [2,[120,310,300,150,480,310]], [9,[270,500,270,390,340,390,340,500]], [6,[180,340,240,340,240,400,180,400,180,340]]],
+  tree: [[9,[265,520,280,340]], [9,[335,520,320,340]], [5,arc(300,230,120,125)], [5,arc(240,260,50)], [5,arc(360,200,55)]],
+  fish: [[6,arc(280,300,150,90)], [6,[430,300,520,220,520,380,430,300]], [0,arc(200,280,12)], [0,arc(160,320,35,20,0,100)]],
+  flower: [[5,[300,540,300,330]], [5,arc(345,440,45,20)], ...[0,60,120,180,240,300].map(d => [8, arc(300+75*Math.cos(d*Math.PI/180), 240+75*Math.sin(d*Math.PI/180), 45)]), [4,arc(300,240,38)]],
+  kite: [[2,[300,80,430,240,300,420,170,240,300,80]], [0,[300,80,300,420]], [0,[170,240,430,240]], [6,[300,420,335,455,290,485,340,515,300,560]]],
+  snowman: [[6,arc(300,450,100)], [6,arc(300,280,70)], [6,arc(300,165,48)], [0,arc(282,155,5)], [0,arc(318,155,5)], [3,[300,170,355,182,300,188]], [0,[250,122,350,122]], [0,[270,122,270,65,330,65,330,122]]],
+  ladder: [[9,[220,80,200,540]], [9,[380,80,400,540]], ...[140,210,280,350,420,490].map(y => [9,[215,y,385,y]])],
+  apple: [[2,[300,220,360,180,440,230,440,350,370,480,300,450,230,480,160,350,160,230,240,180,300,220]], [9,[300,220,315,130]], [5,arc(365,145,50,22)]],
+  umbrella: [[7,arc(300,300,190,170,180,360)], [7,[110,300,170,270,235,300,300,270,365,300,430,270,490,300]], [0,[300,285,300,470]], [0,arc(270,470,30,30,0,180)]],
+  balloon: [[2,arc(300,220,110,135)], [2,[300,355,278,385,322,385,300,355]], [0,[300,385,330,430,280,470,320,510,295,560]]],
+  glasses: [[0,arc(200,300,80)], [0,arc(400,300,80)], [0,arc(300,300,20,25,180,360)], [0,[120,290,60,230]], [0,[480,290,540,230]]],
+  'ice cream': [[9,[220,320,300,540,380,320,220,320]], [8,arc(300,260,90,75,150,390)], [4,arc(300,170,65)], [2,arc(300,98,18)], [9,[250,360,340,420]], [9,[350,360,265,430]]],
+  star: [[3,[300,90,350,230,500,235,380,325,425,470,300,385,175,470,220,325,100,235,250,230,300,90]]],
+  boat: [[9,[120,380,480,380,420,470,180,470,120,380]], [0,[300,380,300,100]], [2,[300,110,440,340,300,340]], [6,[60,510,120,480,180,510,240,480,300,510,360,480,420,510,480,480,540,510]]],
+  key: [[3,arc(180,300,80)], [3,arc(180,300,30)], [3,[260,300,500,300]], [3,[420,300,420,370]], [3,[480,300,480,360]]],
+  cup: [[6,[180,260,200,470,380,470,400,260,180,260]], [6,arc(400,345,60,55,-90,90)], [1,[240,220,260,190,240,160,260,125]], [1,[320,220,340,190,320,160,340,125]]],
+  clock: [[0,arc(300,300,200)], ...spokes(300,300,165,190,12,0), [2,[300,300,300,160]], [6,[300,300,390,340]]]
+};
+function doodleOps(word) {
+  const ops = [];
+  for (const [c, pts] of DOODLES[word]) {
+    const dense = [];
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const [x, y, x2, y2] = pts.slice(i, i + 4);
+      const steps = Math.max(1, Math.round(Math.hypot(x2 - x, y2 - y) / 20));
+      for (let s = i ? 1 : 0; s <= steps; s++) dense.push(Math.round(x + (x2 - x) * s / steps), Math.round(y + (y2 - y) * s / steps));
+    }
+    ops.push({k: 's', c, w: 1, x: dense[0], y: dense[1]});
+    for (let i = 2; i < dense.length; i += 4) ops.push({k: 'm', p: dense.slice(i, i + 4)});
+  }
+  return ops;
+}
+
+/* ========== game engine (runs only on the host's phone) ========== */
+const INKS = ['#14193a','#868e96','#e03131','#f76707','#f5b400','#2f9e44','#1971c2','#9c36b5','#f06595','#8d5524','#ffffff'];
+const WIDTHS = [5, 12, 30];
+
+class Engine {
+  constructor(practice) {
+    this.practice = practice;
+    this.players = [];
+    this.nextId = 0;
+    this.settings = {difficulty: 'easy', time: 80, rounds: practice ? 1 : 3, choices: 4, hints: 'auto', category: true};
+    this.phase = 'lobby';
+    this.round = 0; this.turn = 0;
+    this.drawn = new Set(); this.used = new Set(); this.guessed = new Map();
+    this.drawerId = null; this.word = null; this.category = null;
+    this.choices = []; this.strokes = []; this.revealed = []; this.plan = [];
+    this.deadline = 0; this.reason = '';
+    this.lastTick = Date.now();
+  }
+  get(id) { return this.players.find(p => p.id === id); }
+  online() { return this.players.filter(p => p.online); }
+  sendTo(p, msg) { if (p.online && !p.bot) p.send(msg); }
+  all(msg, filter = () => true) { this.players.filter(filter).forEach(p => this.sendTo(p, msg)); }
+  chat(text, kind = 'sys', filter) { this.all({t: 'chat', text, kind}, filter); }
+
+  join(key, name, avatar, send, extra = {}) {
+    name = String(name || '').trim().slice(0, 14) || 'Player';
+    let p = this.players.find(q => q.key === key) || this.players.find(q => !q.online && q.base === name);
+    if ((!p || !p.online) && this.online().length >= MAX_PLAYERS) { send({t: 'error', text: 'That room is full.'}); return null; }
+    const isNew = !p;
+    if (isNew) { p = {id: 'p' + (++this.nextId), score: 0}; this.players.push(p); }
+    const wasOnline = p.online;
+    let shown = name, n = 2;
+    while (this.players.some(q => q !== p && q.name === shown)) shown = name + ' ' + n++;
+    Object.assign(p, {key, base: name, name: shown, avatar: cleanAvatar(avatar), send, online: true, seen: Date.now()}, extra);
+    this.broadcast();
+    this.sendTo(p, {t: 'canvas', strokes: this.strokes});
+    if (!wasOnline) this.chat(p.name + ' joined');
+    return p.id;
+  }
+  seen(id, send) {
+    const p = this.get(id);
+    if (!p) return 'gone';
+    if (p.send !== send) return 'stale';
+    p.seen = Date.now();
+    if (!p.online) { p.online = true; this.broadcast(); this.sendTo(p, {t: 'canvas', strokes: this.strokes}); }
+    return 'ok';
+  }
+  drop(id, send) {
+    const p = this.get(id);
+    if (!p || !p.online || (send && p.send !== send)) return;
+    p.online = false;
+    this.chat(p.name + ' left');
+    if (this.phase === 'lobby') this.players = this.players.filter(q => q !== p);
+    else if (this.phase !== 'over') {
+      if (this.online().length < 2) return this.toLobby('Not enough players to keep going.');
+      if (id === this.drawerId && this.phase !== 'reveal') return this.endTurn('The artist left');
+      if (this.phase === 'drawing' && this.everyoneGuessed()) return this.endTurn('Everyone left to guess got it');
+    }
+    this.broadcast();
+  }
+
+  view(p) {
+    const playing = this.phase === 'drawing';
+    const showWord = this.phase === 'reveal' || (playing && (p.id === this.drawerId || this.guessed.has(p.id)));
+    return {
+      phase: this.phase, round: this.round, turn: this.turn, settings: this.settings,
+      you: p.id, hostId: this.players.find(q => q.host)?.id || null, drawerId: this.drawerId,
+      left: Math.max(0, this.deadline - Date.now()), practice: this.practice,
+      players: this.players.map(q => ({id: q.id, name: q.name, avatar: q.avatar, score: q.score, online: q.online,
+        guessed: this.guessed.has(q.id), gained: this.guessed.get(q.id) || 0})),
+      choices: this.phase === 'choosing' && p.id === this.drawerId ? this.choices.map(c => c.word) : null,
+      word: showWord ? this.word : null,
+      // guessers only ever receive dashes plus the letters already revealed
+      mask: playing ? [...this.word].map((ch, i) => ch === ' ' ? ' ' : this.revealed.includes(i) ? ch : '_').join('') : null,
+      category: playing && this.settings.category ? this.category : null,
+      reason: this.reason
+    };
+  }
+  broadcast() { this.players.forEach(p => this.sendTo(p, {t: 'state', s: this.view(p)})); }
+
+  handle(id, m) {
+    const p = this.get(id);
+    if (!p || !m) return;
+    if (m.t === 'start' && p.host && this.phase === 'lobby') this.start();
+    else if (m.t === 'settings' && p.host && this.phase === 'lobby') {
+      for (const [k, o] of Object.entries(OPTIONS)) if (o.values.includes(m.settings?.[k])) this.settings[k] = m.settings[k];
+      this.broadcast();
+    }
+    else if (m.t === 'again' && p.host && this.phase === 'over') this.toLobby('');
+    else if (m.t === 'pick' && id === this.drawerId) this.pick(m.i);
+    else if (m.t === 'draw') this.draw(id, m.op);
+    else if (m.t === 'guess') this.guess(p, m.text);
+  }
+
+  start() {
+    if (this.online().length < 2) return;
+    this.players = this.online();
+    this.players.forEach(p => p.score = 0);
+    this.round = 1; this.drawn.clear();
+    this.nextTurn();
+  }
+  nextTurn() {
+    const online = this.online();
+    if (online.length < 2) return this.toLobby('Not enough players to keep going.');
+    let next = online.find(p => !this.drawn.has(p.id));
+    if (!next) {
+      if (this.round >= this.settings.rounds) { this.phase = 'over'; this.broadcast(); return; }
+      this.round++; this.drawn.clear(); next = online[0];
+    }
+    this.drawn.add(next.id);
+    this.drawerId = next.id;
+    this.turn++;
+    this.word = null; this.guessed.clear(); this.strokes = []; this.revealed = []; this.plan = []; this.reason = '';
+    let pool = wordList(this.settings.difficulty);
+    if (next.bot) pool = wordList('easy').filter(w => DOODLES[w.word]);
+    let fresh = pool.filter(w => !this.used.has(w.word));
+    if (fresh.length < this.settings.choices) { pool.forEach(w => this.used.delete(w.word)); fresh = pool; }
+    this.choices = shuffle(fresh.slice()).slice(0, this.settings.choices);
+    this.phase = 'choosing';
+    this.deadline = Date.now() + PICK_SECONDS * 1000;
+    this.all({t: 'canvas', strokes: []});
+    this.broadcast();
+  }
+  pick(i) {
+    const c = this.choices[i];
+    if (this.phase !== 'choosing' || !c) return;
+    const now = Date.now(), ms = this.settings.time * 1000;
+    this.word = c.word; this.category = c.category; this.used.add(c.word);
+    this.phase = 'drawing';
+    this.deadline = now + ms;
+    const letters = shuffle([...c.word].map((ch, k) => ch === ' ' ? -1 : k).filter(k => k >= 0));
+    const wanted = this.settings.hints === 'auto' ? AUTO_LETTERS[this.settings.difficulty] : this.settings.hints;
+    const count = Math.min(wanted, Math.floor((letters.length - 1) / 2));   // never give most of the word away
+    this.plan = letters.slice(0, count).map((index, k) => ({index, at: now + ms * (0.35 + 0.5 * (k + 0.5) / count)}));
+    if (this.practice) {
+      this.botOps = this.get(this.drawerId).bot ? doodleOps(c.word) : [];
+      this.players.filter(p => p.bot).forEach(p => {
+        p.rightAt = now + ms * (0.25 + Math.random() * 0.45);
+        p.wrongAt = now + 4000 + rand(6000);
+      });
+    }
+    this.broadcast();
+  }
+  draw(id, op) {
+    if (this.phase !== 'drawing' || id !== this.drawerId || !op) return;
+    const num = v => Math.max(0, Math.min(600, Math.round(+v) || 0));
+    const pick = (v, n) => Number.isInteger(v) && v >= 0 && v < n ? v : 0;
+    const last = this.strokes[this.strokes.length - 1];
+    let out;
+    if (op.k === 's' && this.strokes.length < 2000) {
+      out = {k: 's', c: pick(op.c, INKS.length), w: pick(op.w, WIDTHS.length), x: num(op.x), y: num(op.y)};
+      this.strokes.push({c: out.c, w: out.w, p: [out.x, out.y]});
+    } else if (op.k === 'm' && last && Array.isArray(op.p) && last.p.length < 20000) {
+      const pts = op.p.slice(0, 400).map(num);
+      if (pts.length % 2) pts.pop();
+      last.p.push(...pts);
+      out = {k: 'm', p: pts};
+    } else if (op.k === 'undo') { this.strokes.pop(); out = {k: 'undo'}; }
+    else if (op.k === 'clear') { this.strokes = []; out = {k: 'clear'}; }
+    if (out) this.all({t: 'draw', op: out}, p => p.id !== id);
+  }
+  everyoneGuessed() { return this.online().every(p => p.id === this.drawerId || this.guessed.has(p.id)); }
+  guess(p, text) {
+    text = String(text || '').trim().slice(0, 40);
+    if (!text) return;
+    if (this.phase !== 'drawing') return this.chat(p.name + ': ' + text, 'talk');
+    if (p.id === this.drawerId) return;
+    const insider = q => q.id === this.drawerId || this.guessed.has(q.id);
+    if (this.guessed.has(p.id)) return this.chat(p.name + ': ' + text, 'insider', insider);
+    const g = norm(text), w = norm(this.word), me = q => q.id === p.id;
+    if (g === w) {
+      // first correct guess = 10. Later ones lose 1 point for every tenth of the turn.
+      let points = 10;
+      if (this.guessed.size) {
+        const late = Date.now() - this.firstAt;
+        points = Math.max(1, Math.min(this.lastPoints - 1, 10 - Math.ceil(late / (this.settings.time * 100))));
+      } else this.firstAt = Date.now();
+      this.lastPoints = points;
+      this.guessed.set(p.id, points);
+      p.score += points;
+      this.chat(`${p.name} guessed it! +${points}`, 'good');
+      if (this.everyoneGuessed()) return this.endTurn('Everyone got it!');
+      return this.broadcast();
+    }
+    if (new RegExp('\\b' + this.word + '\\b', 'i').test(text)) return this.chat('Send just the word, on its own.', 'private', me);
+    if (w.length > 3 && oneLetterOff(g, w)) return this.chat(`“${text}” is very close!`, 'private', me);
+    this.chat(p.name + ': ' + text, 'talk');
+  }
+  endTurn(reason) {
+    this.phase = 'reveal';
+    this.reason = reason;
+    this.deadline = Date.now() + REVEAL_SECONDS * 1000;
+    if (this.word) this.chat('The word was ' + this.word);
+    this.broadcast();
+  }
+  toLobby(why) {
+    this.phase = 'lobby';
+    this.players = this.online();
+    this.drawerId = null; this.word = null; this.strokes = []; this.guessed.clear();
+    this.broadcast();
+    if (why) this.all({t: 'toast', text: why});
+  }
+  tick() {
+    const now = Date.now();
+    // if this phone was asleep, don't throw everyone out for being quiet
+    if (now - this.lastTick > 5000) this.players.forEach(p => p.seen = now);
+    this.lastTick = now;
+    this.players.filter(p => p.online && !p.host && !p.bot && now - p.seen > 20000).forEach(p => this.drop(p.id));
+    if (this.practice) this.botTick(now);
+    if (this.phase === 'choosing' && now >= this.deadline) this.pick(rand(this.choices.length));
+    else if (this.phase === 'drawing') {
+      if (now >= this.deadline) return this.endTurn('Time’s up!');
+      const due = this.plan.filter(x => now >= x.at);
+      if (due.length) {
+        this.plan = this.plan.filter(x => now < x.at);
+        this.revealed.push(...due.map(x => x.index));
+        this.broadcast();
+      }
+    } else if (this.phase === 'reveal' && now >= this.deadline) this.nextTurn();
+  }
+  botTick(now) {
+    const drawer = this.get(this.drawerId);
+    if (this.phase === 'choosing' && drawer?.bot && this.deadline - now < (PICK_SECONDS - 2) * 1000) this.pick(rand(this.choices.length));
+    if (this.phase !== 'drawing') return;
+    if (drawer.bot) { const op = this.botOps.shift(); if (op) this.draw(drawer.id, op); }
+    for (const p of this.players.filter(q => q.bot && q.id !== this.drawerId)) {
+      if (this.phase !== 'drawing' || this.guessed.has(p.id)) continue;
+      if (now >= p.rightAt && this.strokes.length) this.guess(p, this.word);
+      else if (now >= p.wrongAt) {
+        const others = wordList(this.settings.difficulty).filter(x => x.word !== this.word);
+        this.guess(p, others[rand(others.length)].word);
+        p.wrongAt = now + 6000 + rand(9000);
+      }
+    }
+  }
+}
+
+/* ========== this phone's screen ========== */
+const profile = {
+  name: store.get('ss-name') || '',
+  avatar: cleanAvatar(store.get('ss-avatar') || randomAvatar()),
+  key: (() => {
+    const fresh = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { const k = sessionStorage.getItem('ss-key') || fresh; sessionStorage.setItem('ss-key', k); return k; } catch { return fresh; }
+  })()
+};
+let net = null;        // the room we are in
+let state = null, strokes = [], deadline = 0, overlayKey = '';
+const tool = {c: 0, w: 1, erasing: false};
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+}
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').hidden = true, 4000);
+}
+
+function onMessage(m) {
+  if (!m || !net) return;
+  if (m.t === 'state') { net.joined = true; render(m.s); }
+  else if (m.t === 'draw') applyOp(m.op);
+  else if (m.t === 'canvas') { strokes = m.strokes; pen = null; pending = []; redraw(); }
+  else if (m.t === 'chat') addChat(m);
+  else if (m.t === 'toast') toast(m.text);
+  else if (m.t === 'error') { leave(); toast(m.text); }
+  else if (m.t === 'ended') { leave(); toast('The host closed the room.'); }
+  else if (m.t === 'rejoin') net.send(joinMessage());
+}
+const joinMessage = () => ({t: 'join', key: profile.key, name: profile.name, avatar: profile.avatar});
+
+/* ----- rooms ----- */
+function ready() {
+  profile.name = $('name').value.trim();
+  if (!profile.name) { toast('Type your name first.'); $('name').focus(); return false; }
+  store.set('ss-name', profile.name);
+  return true;
+}
+function onlineReady() {
+  if (window.Peer) return true;
+  toast('Online play couldn’t load. Check your internet and refresh. Practice mode still works.');
+  return false;
+}
+function hostSession(practice, code, peer) {
+  const engine = new Engine(practice);
+  const session = net = {isHost: true, practice, code, peer, engine, joined: true};
+  let myId = null;
+  session.send = m => queueMicrotask(() => engine.handle(myId, m));
+  const deliver = m => { const copy = clone(m); queueMicrotask(() => { if (net === session) onMessage(copy); }); };
+  myId = engine.join(profile.key, profile.name, profile.avatar, deliver, {host: true});
+  session.timer = setInterval(() => engine.tick(), 100);
+  keepAwake();
+  return session;
+}
+function createRoom(attempt = 0) {
+  if (!ready() || !onlineReady()) return;
+  $('createBtn').disabled = true;
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const code = Array.from({length: 5}, () => letters[rand(letters.length)]).join('');
+  const peer = new window.Peer(ROOM_PREFIX + code);
+  let session = null;
+  const giveUp = setTimeout(() => fail('Couldn’t create a room. Check your internet and try again.'), 15000);
+  function fail(text) {
+    clearTimeout(giveUp); peer.destroy(); $('createBtn').disabled = false; toast(text);
+  }
+  peer.on('open', () => {
+    if (session) return;
+    clearTimeout(giveUp); $('createBtn').disabled = false;
+    if (net) return peer.destroy();
+    session = hostSession(false, code, peer);
+  });
+  peer.on('connection', conn => {
+    let id = null;
+    const send = m => { if (conn.open) conn.send(m); };
+    conn.on('data', m => {
+      if (net !== session || !m || typeof m !== 'object') return;
+      const engine = session.engine;
+      if (m.t === 'join') { id = engine.join(String(m.key), m.name, m.avatar, send); return; }
+      if (!id) return;
+      if (m.t === 'leave') return engine.drop(id, send);
+      const status = engine.seen(id, send);
+      if (status === 'gone') return send({t: 'rejoin'});
+      if (status !== 'ok') return;
+      if (m.t === 'ping') send({t: 'pong'}); else engine.handle(id, m);
+    });
+    conn.on('close', () => { if (id && net === session) session.engine.drop(id, send); });
+  });
+  peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1000));
+  peer.on('error', e => {
+    if (session) return;
+    if (e.type === 'unavailable-id' && attempt < 3) { clearTimeout(giveUp); peer.destroy(); createRoom(attempt + 1); }
+    else fail('Couldn’t create a room (' + e.type + ').');
+  });
+}
+function joinRoom() {
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (!ready()) return;
+  if (code.length !== 5) return toast('Enter the 5-letter room code your friend sent.');
+  if (!onlineReady()) return;
+  const peer = new window.Peer();
+  const session = net = {isHost: false, code, peer, conn: null, joined: false, tries: 0, last: Date.now()};
+  session.send = m => { if (session.conn?.open) session.conn.send(m); };
+  function connect() {
+    const conn = session.conn = peer.connect(ROOM_PREFIX + code, {reliable: true});
+    session.last = Date.now();
+    conn.on('open', () => conn.send(joinMessage()));
+    conn.on('data', m => {
+      if (net !== session || conn !== session.conn) return;
+      session.last = Date.now(); session.tries = 0;
+      onMessage(m);
+    });
+  }
+  peer.on('open', () => { if (net === session && !session.conn) connect(); });
+  peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1000));
+  peer.on('error', e => {
+    if (net !== session || session.joined) return;
+    leave();
+    toast(e.type === 'peer-unavailable' ? 'No room with that code. Check it, and make sure the host’s game is open.' : 'Couldn’t connect (' + e.type + ').');
+  });
+  session.timer = setInterval(() => {
+    session.send({t: 'ping'});
+    if (Date.now() - session.last < (session.joined ? 10000 : 15000)) return;
+    if (!session.joined || ++session.tries > 5) {
+      const text = session.joined ? 'Lost the connection to the host.' : 'Couldn’t reach that room. Try again, or put both phones on the same Wi-Fi.';
+      leave(); toast(text); return;
+    }
+    toast('Reconnecting…');
+    session.conn?.close();
+    if (!peer.disconnected) connect();
+  }, 3000);
+  toast('Joining room ' + code + '…');
+  keepAwake();
+}
+function practise() {
+  if (!ready()) return;
+  const session = hostSession(true);
+  for (const [i, botName] of ['Momo (bot)', 'Bruno (bot)'].entries())
+    session.engine.join('bot' + i, botName, randomAvatar(), () => {}, {bot: true});
+}
+function leave() {
+  const old = net;
+  if (!old) return;
+  net = null;
+  clearInterval(old.timer);
+  if (old.isHost) old.engine.all({t: 'ended'});
+  else old.send({t: 'leave'});
+  if (old.peer) setTimeout(() => old.peer.destroy(), 300);
+  state = null; strokes = []; overlayKey = ''; pen = null;
+  redraw();
+  $('overlay').hidden = true;
+  $('chat').replaceChildren();
+  show('home');
+}
+async function keepAwake() {
+  try { await navigator.wakeLock?.request('screen'); } catch {}
+}
+
+/* ----- rendering ----- */
+function render(s) {
+  state = s;
+  deadline = Date.now() + s.left;
+  if (s.phase === 'lobby') { renderLobby(s); show('lobby'); $('chat').replaceChildren(); }
+  else if (s.phase === 'over') { renderOver(s); show('over'); }
+  else { renderGame(s); show('game'); }
+  renderOverlay(s);
+  tickClock();
+}
+function renderLobby(s) {
+  const isHost = s.you === s.hostId, online = s.players.filter(p => p.online);
+  $('invite').hidden = s.practice;
+  $('practiceNote').hidden = !s.practice;
+  $('code').textContent = net.code || '';
+  $('lobbyPlayers').replaceChildren(...online.map(p =>
+    h('div', {}, avatarEl(p.avatar), p.name + (p.id === s.hostId ? ' (host)' : ''))));
+  for (const [key, o] of Object.entries(OPTIONS)) {
+    const select = $('set-' + key);
+    select.value = String(o.values.indexOf(s.settings[key]));
+    select.disabled = !isHost;
+  }
+  $('startBtn').hidden = !isHost;
+  $('startBtn').disabled = online.length < 2;
+  $('startBtn').textContent = online.length < 2 ? 'Waiting for friends to join' : 'Start game';
+  $('waitNote').hidden = isHost;
+}
+function renderGame(s) {
+  const isDrawer = s.you === s.drawerId, drawing = s.phase === 'drawing';
+  const me = s.players.find(p => p.id === s.you), drawer = s.players.find(p => p.id === s.drawerId);
+  $('round').textContent = `Round ${s.round} of ${s.settings.rounds}`;
+  const text = s.word || s.mask || '';
+  $('blanks').replaceChildren(...[...text].map(ch =>
+    ch === ' ' ? h('span', {class: 'gap'}) : h('span', {class: 'slot'}, ch === '_' ? '' : ch)));
+  $('blanks').setAttribute('aria-label', text.replace(/_/g, ' blank '));
+  const count = text ? text.split(' ').map(w => w.length).join(' + ') + ' letters' : '';
+  let hint = '';
+  if (s.phase === 'choosing') hint = isDrawer ? 'Pick your word' : `${drawer?.name} is choosing a word…`;
+  else if (drawing) {
+    hint = isDrawer ? 'Draw this word. No writing letters!' : me.guessed ? 'You got it!' : `${drawer?.name} is drawing: ${count}`;
+    if (!isDrawer && !me.guessed && s.category) hint += `. Hint: ${s.category}`;
+  }
+  $('hint').textContent = hint;
+  $('tools').hidden = !(isDrawer && drawing);
+  $('guessForm').hidden = isDrawer;
+  $('guess').placeholder = me.guessed ? 'Chat with others who got it' : 'Type your guess';
+  $('strip').replaceChildren(...[...s.players].sort((a, b) => b.score - a.score).map(p =>
+    h('div', {class: 'chip' + (p.id === s.drawerId ? ' drawer' : p.guessed ? ' done' : '') + (p.online ? '' : ' off')},
+      avatarEl(p.avatar), h('div', {}, p.id === s.you ? 'You' : p.name), h('b', {}, p.score + ' pts'))));
+}
+function renderOverlay(s) {
+  const isDrawer = s.you === s.drawerId;
+  const wanted = (s.phase === 'choosing' && isDrawer) || s.phase === 'reveal';
+  const key = wanted ? s.phase + s.turn : '';
+  if (key === overlayKey) return;
+  overlayKey = key;
+  $('overlay').hidden = !wanted;
+  if (!wanted) return;
+  document.activeElement?.blur();
+  let card;
+  if (s.phase === 'choosing') {
+    card = h('div', {class: 'sheet'}, h('h2', {}, 'Pick a word to draw'),
+      ...s.choices.map((word, i) => h('button', {onclick: () => net?.send({t: 'pick', i})}, word)),
+      h('p', {}, 'Picking for you in ', h('b', {id: 'pickTime'}), ' seconds'));
+  } else {
+    card = h('div', {class: 'sheet'}, h('p', {}, s.reason),
+      h('h2', {}, s.word ? 'The word was ' + s.word : 'No word was picked'),
+      ...[...s.players].sort((a, b) => b.gained - a.gained).filter(p => p.id !== s.drawerId).map(p =>
+        h('div', {class: 'line'}, avatarEl(p.avatar), h('span', {}, p.name), h('b', {}, '+' + p.gained))));
+  }
+  $('overlay').replaceChildren(card);
+}
+function renderOver(s) {
+  const ranked = [...s.players].sort((a, b) => b.score - a.score);
+  const best = ranked.filter(p => p.score === ranked[0].score);
+  $('winner').textContent = best.length > 1 ? 'It’s a tie!' : best[0].id === s.you ? 'You win!' : best[0].name + ' wins!';
+  $('ranking').replaceChildren(...ranked.map(p =>
+    h('div', {class: 'line'}, h('span', {}, String(1 + ranked.filter(q => q.score > p.score).length)),
+      avatarEl(p.avatar), h('span', {}, p.name), h('b', {}, p.score + ' pts'))));
+  $('againBtn').hidden = s.you !== s.hostId;
+}
+function addChat(m) {
+  const log = $('chat');
+  log.append(h('div', {class: 'msg ' + m.kind}, m.text));
+  while (log.childElementCount > 60) log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+function tickClock() {
+  if (!state) return;
+  const timed = state.phase === 'choosing' || state.phase === 'drawing';
+  const total = state.phase === 'drawing' ? state.settings.time : PICK_SECONDS;
+  const left = Math.max(0, deadline - Date.now()) / 1000;
+  $('timer').textContent = timed ? Math.ceil(left) : '–';
+  $('bar').firstElementChild.style.width = (timed ? Math.min(100, left / total * 100) : 0) + '%';
+  if ($('pickTime')) $('pickTime').textContent = Math.ceil(left);
+}
+setInterval(tickClock, 200);
+
+/* ----- drawing board ----- */
+const board = $('board'), ctx = board.getContext('2d');
+let pen = null, pending = [];
+function paint(s, from = 0) {
+  const p = s.p;
+  ctx.strokeStyle = ctx.fillStyle = INKS[s.c];
+  ctx.lineWidth = WIDTHS[s.w];
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (p.length === 2) { ctx.arc(p[0], p[1], WIDTHS[s.w] / 2, 0, 7); ctx.fill(); return; }
+  const start = Math.max(0, from - 2);
+  ctx.moveTo(p[start], p[start + 1]);
+  for (let i = start + 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+  ctx.stroke();
+}
+function redraw() {
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 600, 600);
+  strokes.forEach(s => paint(s));
+}
+function applyOp(op) {
+  if (op.k === 's') { const s = {c: op.c, w: op.w, p: [op.x, op.y]}; strokes.push(s); paint(s); }
+  else if (op.k === 'm') {
+    const s = strokes[strokes.length - 1];
+    if (!s) return;
+    const from = s.p.length;
+    s.p.push(...op.p);
+    paint(s, from);
+  }
+  else if (op.k === 'undo') { strokes.pop(); redraw(); }
+  else if (op.k === 'clear') { strokes = []; redraw(); }
+}
+const canDraw = () => net && state?.phase === 'drawing' && state.you === state.drawerId;
+function pointAt(e) {
+  const r = board.getBoundingClientRect();
+  const fit = v => Math.max(0, Math.min(600, Math.round(v)));
+  return [fit((e.clientX - r.left) * 600 / r.width), fit((e.clientY - r.top) * 600 / r.height)];
+}
+function act(op) { applyOp(op); net.send({t: 'draw', op}); }
+function flush() {
+  if (pending.length && net) net.send({t: 'draw', op: {k: 'm', p: pending}});
+  pending = [];
+}
+board.addEventListener('pointerdown', e => {
+  if (!canDraw() || pen !== null) return;
+  e.preventDefault();
+  pen = e.pointerId;
+  board.setPointerCapture(pen);
+  const [x, y] = pointAt(e);
+  act({k: 's', c: tool.erasing ? INKS.length - 1 : tool.c, w: tool.w, x, y});
+});
+board.addEventListener('pointermove', e => {
+  if (e.pointerId !== pen || !canDraw()) return;
+  const [x, y] = pointAt(e);
+  applyOp({k: 'm', p: [x, y]});
+  pending.push(x, y);
+});
+for (const type of ['pointerup', 'pointercancel']) board.addEventListener(type, e => {
+  if (e.pointerId !== pen) return;
+  flush();
+  pen = null;
+});
+setInterval(flush, 50);
+
+/* ----- buttons and menus ----- */
+function renderTools() {
+  $('colours').replaceChildren(...INKS.slice(0, -1).map((colour, i) => h('button', {
+    class: 'swatch' + (!tool.erasing && tool.c === i ? ' sel' : ''), style: 'background:' + colour, 'aria-label': 'Colour ' + (i + 1),
+    onclick: () => { tool.c = i; tool.erasing = false; renderTools(); }
+  })));
+  $('sizes').replaceChildren(...['Thin', 'Mid', 'Thick'].map((label, i) => h('button', {
+    class: 'small' + (tool.w === i ? ' sel' : ''), onclick: () => { tool.w = i; renderTools(); }
+  }, label)));
+  $('eraser').classList.toggle('sel', tool.erasing);
+}
+$('eraser').onclick = () => { tool.erasing = !tool.erasing; renderTools(); };
+$('undo').onclick = () => { if (canDraw()) act({k: 'undo'}); };
+let clearArmed = 0;
+$('clear').onclick = () => {
+  if (!canDraw()) return;
+  if (Date.now() - clearArmed > 2500) { clearArmed = Date.now(); return toast('Tap Clear again to wipe the board.'); }
+  clearArmed = 0;
+  act({k: 'clear'});
+};
+$('guessForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('guess').value.trim();
+  if (text && net) net.send({t: 'guess', text});
+  $('guess').value = '';
+  $('guess').focus();
+};
+
+function renderAvatarEditor() {
+  $('preview').replaceChildren(avatarEl(profile.avatar));
+  $('homeAvatar').replaceChildren(avatarEl(profile.avatar));
+  const set = (key, v) => {
+    profile.avatar[key] = v;
+    store.set('ss-avatar', profile.avatar);
+    renderAvatarEditor();
+  };
+  $('parts').replaceChildren(...PARTS.map(p => {
+    const v = profile.avatar[p.key], n = optionCount(p);
+    const control = p.colours
+      ? h('div', {class: 'swatches'}, ...p.colours.map((colour, i) => h('button', {
+          class: 'swatch' + (v === i ? ' sel' : ''), style: 'background:' + colour,
+          'aria-label': `${p.label} ${i + 1}`, onclick: () => set(p.key, i)
+        })))
+      : h('div', {class: 'stepper'},
+          h('button', {class: 'small', 'aria-label': 'Previous ' + p.label, onclick: () => set(p.key, (v + n - 1) % n)}, '‹'),
+          h('span', {}, p.names[v]),
+          h('button', {class: 'small', 'aria-label': 'Next ' + p.label, onclick: () => set(p.key, (v + 1) % n)}, '›'));
+    return h('div', {class: 'part'}, h('b', {}, p.label), control);
+  }));
+}
+$('editBtn').onclick = $('homeAvatar').onclick = () => show('editor');
+$('doneBtn').onclick = () => show('home');
+$('randomBtn').onclick = () => { profile.avatar = randomAvatar(); store.set('ss-avatar', profile.avatar); renderAvatarEditor(); };
+
+$('settings').append(h('h2', {}, 'Game menu'), ...Object.entries(OPTIONS).map(([key, o]) =>
+  h('label', {class: 'setting'}, o.label,
+    h('select', {id: 'set-' + key, onchange: e => net?.send({t: 'settings', settings: {[key]: o.values[+e.target.value]}})},
+      ...o.values.map((v, i) => h('option', {value: i}, o.show(v)))))));
+
+$('createBtn').onclick = () => createRoom();
+$('joinBtn').onclick = joinRoom;
+$('practiceBtn').onclick = practise;
+$('startBtn').onclick = () => net?.send({t: 'start'});
+$('againBtn').onclick = () => net?.send({t: 'again'});
+document.querySelectorAll('.leaveBtn').forEach(b => b.onclick = () => {
+  if (confirm(net?.isHost && !net.practice ? 'Leaving closes the room for everyone. Leave?' : 'Leave this game?')) leave();
+});
+$('shareBtn').onclick = async () => {
+  const link = location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?room=${net.code}` : '';
+  const text = `Play Scribble Squad with me! Room code: ${net.code}${link ? '\n' + link : ''}`;
+  try {
+    if (navigator.share) await navigator.share({text});
+    else { await navigator.clipboard.writeText(text); toast('Invite copied. Paste it to your friends.'); }
+  } catch (e) {
+    if (e.name !== 'AbortError') toast('Send your friends this code: ' + net.code);
+  }
+};
+window.addEventListener('beforeunload', e => { if (net && !net.practice) e.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && net) keepAwake(); });
+
+$('name').value = profile.name;
+$('joinCode').value = (new URLSearchParams(location.search).get('room') || '').toUpperCase().slice(0, 5);
+$('fileNote').hidden = location.protocol !== 'file:';
+renderTools();
+renderAvatarEditor();
+redraw();
+</script>
+</body>
+</html>
